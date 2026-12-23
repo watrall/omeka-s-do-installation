@@ -61,7 +61,7 @@ Unlike Omeka Classic, **one installation of Omeka S can power multiple sites** t
 - Optional: a domain name (for easier access and HTTPS).  
 - Patience: this guide is step-by-step but assumes no prior server background.
 
-Omeka S official requirements: Linux, Apache with `AllowOverride All` and `mod_rewrite`, MySQL 5.7.9+ (or MariaDB 10.2.6+), PHP 7.4+ (works up through PHP 8.3). See: [Omeka S Manual](https://omeka.org/s/docs/user-manual/install/).
+Omeka S official requirements: Linux, Apache with `AllowOverride All` and `mod_rewrite`, MySQL 5.7.9+ (or MariaDB 10.2.6+), PHP 8.2+ (Ubuntu 24.04 installs PHP 8.3). See: [Omeka S Manual](https://omeka.org/s/docs/user-manual/install/).
 
 ---
 
@@ -148,6 +148,8 @@ sudo systemctl enable --now apache2
 
 Check in your browser: `http://YOUR_SERVER_IP` should show the Apache default page.
 
+![Apache2 Default Page in a browser, with the heading It works!](images/apache-default-page.png)
+
 **Why.** Apache serves web pages to visitors.
 
 ---
@@ -199,7 +201,8 @@ sudo mkdir -p /var/www/omeka-s
 sudo chown $USER:$USER /var/www/omeka-s
 cd /var/www/omeka-s
 
-wget https://github.com/omeka/omeka-s/releases/latest/download/omeka-s.zip
+sudo apt install -y unzip
+wget -O omeka-s.zip https://github.com/omeka/omeka-s/releases/download/v4.3.0/omeka-s-4.3.0.zip
 unzip omeka-s.zip
 shopt -s dotglob
 mv omeka-s*/* .
@@ -289,6 +292,12 @@ Fill in:
 - Email  
 - Site title  
 
+![Omeka S installer with fields for the first user’s email, name and password, and settings for the server URL, installation title, time zone and locale](images/omeka-s-installer.png)
+
+After you submit the form and log in, you should see the admin dashboard:
+
+![Omeka S admin dashboard, with a menu on the left and panels to manage resources and sites](images/omeka-s-dashboard.png)
+
 **Why.** This sets up the initial user and site.
 
 ---
@@ -313,6 +322,14 @@ sudo certbot --apache -d yourdomain.org -d www.yourdomain.org
 - Add modules like [CSV Import](https://omeka.org/s/modules/).  
 - Remember: Omeka S lets you run **multiple sites** from one installation.
 
+The System information page lists your Omeka S, PHP and MySQL versions:
+
+![Omeka S System information page showing Omeka S 4.3.0, PHP 8.3.6 and MySQL 8.0](images/omeka-s-system-information.png)
+
+To create your first site, click **Add site** on the dashboard. A new site is empty until you add pages:
+
+![A new Omeka S site called My First Site, with the message This site has no pages](images/omeka-s-new-site.png)
+
 ---
 
 ## Troubleshooting Cheatsheet
@@ -320,7 +337,7 @@ sudo certbot --apache -d yourdomain.org -d www.yourdomain.org
 - **Database driver error**: make sure `php-mysql` is installed.  
 - **URLs not working**: check Apache rewrite is enabled (`a2enmod rewrite`).  
 - **Thumbnails missing**: ensure `php-gd` or `php-imagick` is installed.  
-- **PHP version**: Omeka S supports PHP 7.4–8.3, but not 8.4 yet.
+- **PHP version**: the current Omeka S (4.3) needs PHP 8.2 or newer. Ubuntu 24.04 installs PHP 8.3, which works.
 
 ---
 
@@ -342,7 +359,8 @@ sudo mysql -e "CREATE DATABASE omeka_s; CREATE USER 'omekauser'@'localhost' IDEN
 
 # Download Omeka S
 cd /var/www && sudo mkdir omeka-s && sudo chown $USER:$USER omeka-s && cd omeka-s
-wget https://github.com/omeka/omeka-s/releases/latest/download/omeka-s.zip
+sudo apt install -y unzip
+wget -O omeka-s.zip https://github.com/omeka/omeka-s/releases/download/v4.3.0/omeka-s-4.3.0.zip
 unzip omeka-s.zip && shopt -s dotglob && mv omeka-s*/* . && rm -rf omeka-s* omeka-s.zip
 
 # Configure DB
