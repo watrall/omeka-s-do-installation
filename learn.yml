@@ -1,0 +1,14 @@
+# How this appears on Learn, the Wunderkammer Labs learning library. Change it here, not in Learn.
+title: Install Omeka S on DigitalOcean
+description: Install Omeka S, a publishing platform for galleries, libraries, archives and museums, on your
+  own cloud server. Each step explains why, so you also learn how web servers work.
+topics:
+  - collections
+tools:
+  - DigitalOcean
+  - Omeka S
+difficulty: Beginner
+duration: About 2 hours
+license:
+  name: CC0 1.0
+  path: LICENSE
