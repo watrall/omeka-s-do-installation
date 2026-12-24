@@ -3,7 +3,7 @@
 This repository contains a step-by-step guide for installing [Omeka S](https://omeka.org/s/) on a [DigitalOcean Droplet](https://www.digitalocean.com/).  
 It is written with **students, scholars, and cultural heritage professionals** in mind — people who are experts in their own fields but may not have much technical background.  
 
-**Please note, this tutorial was designed for graduate students in the Cultural Heritage Informatics Initiative Graduate Fellowship.  When originally deployed, it was avaiable on the closed CHI Knowledgebase.  Its been moved to Github for public access**
+**Please note, this tutorial was designed for graduate students in the Cultural Heritage Informatics Initiative Graduate Fellowship.  When originally deployed, it was available on the closed CHI Knowledgebase.  It has been moved to GitHub for public access**
 
 The tutorial is designed to do two things at once:
 1. Help you successfully install and run Omeka S.  
@@ -27,7 +27,7 @@ It is written for **students and scholars with little to no server experience**.
 6. [Step 4: Turn on a Simple Firewall](#step-4-turn-on-a-simple-firewall)
 7. [Step 5: Update the System](#step-5-update-the-system)
 8. [Step 6: Install Apache (the Web Server)](#step-6-install-apache-the-web-server)
-9. [Step 7: Install PHP (the-Language-Omeka-s-Runs-On)](#step-7-install-php-the-language-omeka-s-runs-on)
+9. [Step 7: Install PHP (the Language Omeka S Runs On)](#step-7-install-php-the-language-omeka-s-runs-on)
 10. [Step 8: Install MySQL (the Database)](#step-8-install-mysql-the-database)
 11. [Step 9: Download Omeka S](#step-9-download-omeka-s-into-your-web-folder)
 12. [Step 10: Configure Omeka S Database Connection](#step-10-tell-omeka-s-how-to-reach-the-database)
@@ -67,12 +67,16 @@ Omeka S official requirements: Linux, Apache with `AllowOverride All` and `mod_r
 
 ## Step 1: Create the Droplet (your small cloud server)
 
-1. In the [DigitalOcean control panel](https://docs.digitalocean.com/products/droplets/how-to/create/), click **Create → Droplet**.
-2. Choose **Ubuntu 24.04 LTS**.
-3. Pick the $6/month plan (enough to start).
-4. Choose a datacenter region close to you.
-5. Select **Password** login for simplicity.
-6. Name it `omeka-server` and click **Create Droplet**.
+Open the [Create Droplet page](https://cloud.digitalocean.com/droplets/new) in the DigitalOcean control panel and work down it:
+
+1. Under **Choose a datacenter region**, pick one close to you.
+2. Under **Choose an image**, select **Ubuntu** and version **24.04 (LTS) x64**.
+3. Under **Choose a Droplet Plan**, select **Basic**, then **Regular**, then the $6/month plan with 1 GB of RAM (enough to start).
+4. Under **Authentication**, select **Password** for simplicity and make up a strong password. Write it down, because you need it in Step 2.
+5. Under **Give your Droplet a name**, type `omeka-server`.
+6. Click **Create Droplet**.
+
+When the Droplet is ready, the control panel shows its **IP address**, four numbers separated by dots. Copy it, because every later step uses it. DigitalOcean's [own guide](https://docs.digitalocean.com/products/droplets/how-to/create/) has pictures of each section of this page.
 
 **Why.** A Droplet is just a virtual computer. It will run Omeka S and serve your sites to the world.
 
@@ -92,7 +96,11 @@ Now connect to your server using **SSH (Secure Shell)**. Replace `YOUR_SERVER_IP
 ssh root@YOUR_SERVER_IP
 ```
 
-Enter the password you chose when creating the Droplet.
+The first time you connect, your computer asks whether you trust this server. Type `yes` (**A**) and press Enter. Then enter the password you chose when creating the Droplet (**B**). Nothing appears on the screen while you type a password, which is normal. When you see `root@omeka-server:~#` (**C**), you are working on the server.
+
+![Terminal window after connecting. A marks yes, typed after the question about continuing to connect. B marks the password prompt. C marks the new prompt, root@omeka-server.](images/ssh-login.png)
+
+The examples in the pictures use the made-up IP address `203.0.113.10`. Yours will be different.
 
 **Why.** The terminal is a text-based way to talk to computers. SSH is the safe, standard way to control a remote server.
 
@@ -104,6 +112,10 @@ Enter the password you chose when creating the Droplet.
 adduser sammy
 usermod -aG sudo sammy
 ```
+
+`adduser` asks you to make up a password for the new user (**A**). It then asks for a name and phone numbers (**B**). You can press Enter to skip each of those, and Enter again to confirm.
+
+![Terminal window after running adduser. A marks the two prompts for a new password. B marks the questions about the user's name, room and phone numbers, all left blank.](images/new-user.png)
 
 Then log back in as that user:
 
@@ -120,11 +132,24 @@ ssh sammy@YOUR_SERVER_IP
 
 ```bash
 sudo ufw allow OpenSSH
-sudo ufw allow "Apache Full"
+sudo ufw allow http
+sudo ufw allow https
 sudo ufw enable
 ```
 
-**Why.** A firewall blocks unwanted traffic while allowing web (Apache) and SSH access.
+The first time you use `sudo`, it asks for the password you gave `sammy`. When `ufw enable` warns about SSH connections, type `y` and press Enter. SSH is already allowed, so you will not be cut off.
+
+Check the result:
+
+```bash
+sudo ufw status
+```
+
+You should see that the firewall is active (**A**), and that SSH, port 80 (http) and port 443 (https) are allowed (**B**).
+
+![Terminal window showing the firewall status. A marks Status: active. B marks the rules that allow OpenSSH, 80/tcp and 443.](images/firewall-status.png)
+
+**Why.** A firewall blocks unwanted traffic while allowing web and SSH access.
 
 ---
 
@@ -146,9 +171,9 @@ sudo apt install -y apache2
 sudo systemctl enable --now apache2
 ```
 
-Check in your browser: `http://YOUR_SERVER_IP` should show the Apache default page.
+Check in your browser: `http://YOUR_SERVER_IP` should show the Apache default page, with the words **It works!** (**A**).
 
-![Apache2 Default Page in a browser, with the heading It works!](images/apache-default-page.png)
+![Apache2 Default Page in a browser. A marks the heading It works!](images/apache-default-page.png)
 
 **Why.** Apache serves web pages to visitors.
 
@@ -157,12 +182,12 @@ Check in your browser: `http://YOUR_SERVER_IP` should show the Apache default pa
 ## Step 7: Install PHP (the Language Omeka S Runs On)
 
 ```bash
-sudo apt install -y php libapache2-mod-php php-mysql php-xml php-mbstring php-gd php-imagick php-zip php-cli
+sudo apt install -y php libapache2-mod-php php-mysql php-xml php-mbstring php-gd php-imagick php-zip php-cli imagemagick
 sudo a2enmod rewrite
 sudo systemctl restart apache2
 ```
 
-**Why.** Omeka S runs on PHP and needs specific extensions for databases, XML, and images.
+**Why.** Omeka S runs on PHP and needs specific extensions for databases and XML. It uses a separate program, ImageMagick, to make thumbnails. Without ImageMagick, uploading an image causes an error.
 
 ---
 
@@ -179,7 +204,7 @@ Enter MySQL:
 sudo mysql
 ```
 
-Create a database and user:
+The prompt changes to `mysql>`. Create a database and user, putting your own password in place of `STRONG_PASSWORD`:
 
 ```sql
 CREATE DATABASE omeka_s;
@@ -188,6 +213,10 @@ GRANT ALL PRIVILEGES ON omeka_s.* TO 'omekauser'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
+
+After each line except the last, MySQL should answer `Query OK` (**A**).
+
+![Terminal window with the database commands. A marks one of the Query OK replies.](images/database-created.png)
 
 **Why.** Omeka S needs a database to store all your items and metadata.
 
@@ -219,7 +248,7 @@ rm -rf omeka-s* omeka-s.zip
 sudo nano /var/www/omeka-s/config/database.ini
 ```
 
-Paste and edit:
+This opens the file in `nano`, a simple text editor. The four settings are already there but empty. Fill them in (**A**), using the password you chose in Step 8:
 
 ```
 user     = "omekauser"
@@ -227,6 +256,10 @@ password = "STRONG_PASSWORD"
 dbname   = "omeka_s"
 host     = "localhost"
 ```
+
+To save, press **Ctrl+O** (**B**) and then Enter. To close the editor, press **Ctrl+X** (**C**). The bottom of the screen lists these shortcuts, with `^` standing for Ctrl.
+
+![The database.ini file open in nano. A marks the four settings filled in. B marks the Write Out shortcut. C marks the Exit shortcut.](images/database-settings.png)
 
 **Why.** This is how Omeka S connects to your MySQL database.
 
@@ -250,7 +283,7 @@ sudo find /var/www/omeka-s/files -type f -exec chmod 664 {} \;
 sudo nano /etc/apache2/sites-available/omeka-s.conf
 ```
 
-Paste:
+Paste the text below. Change `YOUR_DOMAIN_OR_IP` to your Droplet's IP address, or to your domain name if you have one (**A**):
 
 ```
 <VirtualHost *:80>
@@ -266,6 +299,10 @@ Paste:
     CustomLog ${APACHE_LOG_DIR}/omeka-s_access.log combined
 </VirtualHost>
 ```
+
+![The omeka-s.conf file open in nano. A marks the ServerName line, with an IP address filled in.](images/apache-site-settings.png)
+
+Save with **Ctrl+O** and Enter, and close with **Ctrl+X**.
 
 Enable the site:
 
@@ -288,23 +325,37 @@ http://YOUR_DOMAIN_OR_IP/admin
 ```
 
 Fill in:
-- Admin username and password  
-- Email  
-- Site title  
+- Your **email** twice, a **display name**, and a **password** twice (**A**). You will log in with the email, not the name.
+- An **installation title**, which is the name for the whole installation, and your **time zone** (**B**).
 
-![Omeka S installer with fields for the first user’s email, name and password, and settings for the server URL, installation title, time zone and locale](images/omeka-s-installer.png)
+Leave the other settings as they are and click **Submit** (**C**).
 
-After you submit the form and log in, you should see the admin dashboard:
+![Omeka S installer. A marks the fields for the first user's email, display name and password. B marks the installation title and time zone. C marks the Submit button.](images/omeka-s-installer.png)
 
-![Omeka S admin dashboard, with a menu on the left and panels to manage resources and sites](images/omeka-s-dashboard.png)
+Omeka S then asks you to log in. Enter the email and password you just chose (**A**) and click **Log in** (**B**).
 
-**Why.** This sets up the initial user and site.
+![Omeka S login page. A marks the email and password fields. B marks the Log in button.](images/omeka-s-login.png)
+
+You should see the admin dashboard. Step 15 uses the three places marked here: **Modules** (**A**), **Add site** (**B**) and **System information** (**C**).
+
+![Omeka S admin dashboard. A marks Modules in the menu on the left. B marks the Add site button. C marks the System information link at the bottom right.](images/omeka-s-dashboard.png)
+
+**Why.** This sets up the first user and the name of your installation. You create your first site in Step 15.
 
 ---
 
 ## Step 14: Optional: Use a Real Domain and HTTPS
 
 - [Point your domain to DigitalOcean DNS](https://docs.digitalocean.com/products/networking/dns/getting-started/dns-registrars/).  
+- Add an **A record** for your domain, and another for `www`, that point to your Droplet's IP address. See [how to manage DNS records](https://docs.digitalocean.com/products/networking/dns/how-to/manage-records/).
+- In `/etc/apache2/sites-available/omeka-s.conf`, set `ServerName` to your domain and add a line under it for `www`:
+
+```
+    ServerName yourdomain.org
+    ServerAlias www.yourdomain.org
+```
+
+- Reload Apache with `sudo systemctl reload apache2`.
 - Install free HTTPS certificates with Let’s Encrypt:
 
 ```bash
@@ -318,17 +369,47 @@ sudo certbot --apache -d yourdomain.org -d www.yourdomain.org
 
 ## Step 15: Verify the System, Add Modules, and Understand Omeka S Features
 
-- In the admin, check **Settings → System information**.  
-- Add modules like [CSV Import](https://omeka.org/s/modules/).  
-- Remember: Omeka S lets you run **multiple sites** from one installation.
+### Check the system
 
-The System information page lists your Omeka S, PHP and MySQL versions:
+Click **System information** at the bottom right of any admin page. It lists your Omeka S (**A**), PHP (**B**) and MySQL (**C**) versions:
 
-![Omeka S System information page showing Omeka S 4.3.0, PHP 8.3.6 and MySQL 8.0](images/omeka-s-system-information.png)
+![Omeka S System information page. A marks Omeka S version 4.3.0. B marks PHP version 8.3.6. C marks the MySQL server version, 8.0.](images/omeka-s-system-information.png)
 
-To create your first site, click **Add site** on the dashboard. A new site is empty until you add pages:
+### Create your first site
 
-![A new Omeka S site called My First Site, with the message This site has no pages](images/omeka-s-new-site.png)
+Omeka S lets you run **multiple sites** from one installation. To create the first one:
+
+1. On the dashboard, click **Add site**.
+2. Type a title (**A**) and click **Add** (**B**).
+
+   ![The New site page. A marks the Title field, with My First Site typed in. B marks the Add button.](images/omeka-s-add-site.png)
+
+3. You are now on the site's admin page, where you add pages and choose a theme. To see the public site, click the small arrow next to its name (**A**).
+
+   ![The admin page for My First Site, with the message Site successfully created. A marks the arrow that opens the public site.](images/omeka-s-site-admin.png)
+
+4. A new site is empty until you add pages, so it says **This site has no pages** (**A**).
+
+   ![The public page of My First Site. A marks the message This site has no pages.](images/omeka-s-new-site.png)
+
+### Add a module
+
+[Modules](https://omeka.org/s/modules/) add features to Omeka S. You put a module's files on the server first, and then install it in the admin. This example adds [CSV Import](https://omeka.org/s/modules/CSVImport/), which loads items from a spreadsheet:
+
+```bash
+cd /var/www/omeka-s/modules
+wget https://github.com/omeka-s-modules/CSVImport/releases/download/v2.7.0/CSVImport-2.7.0.zip
+unzip CSVImport-2.7.0.zip
+rm CSVImport-2.7.0.zip
+```
+
+In the admin, click **Modules** in the menu on the left (**A**). Find CSV Import and click **Install** (**B**).
+
+![The Modules page, listing CSV Import. A marks Modules in the menu. B marks the Install button.](images/omeka-s-modules.png)
+
+Omeka S confirms that the module was installed (**A**), and **CSV Import** appears in the menu (**B**).
+
+![The Modules page after installing. A marks the success message. B marks CSV Import in the menu.](images/omeka-s-module-installed.png)
 
 ---
 
@@ -336,39 +417,77 @@ To create your first site, click **Add site** on the dashboard. A new site is em
 
 - **Database driver error**: make sure `php-mysql` is installed.  
 - **URLs not working**: check Apache rewrite is enabled (`a2enmod rewrite`).  
-- **Thumbnails missing**: ensure `php-gd` or `php-imagick` is installed.  
+- **Error when you upload an image, or thumbnails missing**: make sure ImageMagick is installed (`sudo apt install -y imagemagick`).  
 - **PHP version**: the current Omeka S (4.3) needs PHP 8.2 or newer. Ubuntu 24.04 installs PHP 8.3, which works.
 
 ---
 
 ## Quick Command Summary (Copy-Paste Block)
 
+First, as `root`, create your user and log back in (Step 3):
+
 ```bash
-# Create user and firewall
-adduser sammy && usermod -aG sudo sammy
-ufw allow OpenSSH && ufw allow "Apache Full" && ufw enable
+adduser sammy
+usermod -aG sudo sammy
+exit
+```
+
+```bash
+ssh sammy@YOUR_SERVER_IP
+```
+
+Then run the rest as `sammy`. Replace `STRONG_PASSWORD` in both places and `YOUR_DOMAIN_OR_IP` before you paste.
+
+```bash
+# Firewall
+sudo ufw allow OpenSSH
+sudo ufw allow http
+sudo ufw allow https
+sudo ufw --force enable
 
 # Update and install
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y apache2 mysql-server
-sudo apt install -y php libapache2-mod-php php-mysql php-xml php-mbstring php-gd php-imagick php-zip php-cli
+sudo apt install -y apache2 mysql-server unzip
+sudo apt install -y php libapache2-mod-php php-mysql php-xml php-mbstring php-gd php-imagick php-zip php-cli imagemagick
 sudo a2enmod rewrite && sudo systemctl restart apache2
 
 # MySQL database
 sudo mysql -e "CREATE DATABASE omeka_s; CREATE USER 'omekauser'@'localhost' IDENTIFIED BY 'STRONG_PASSWORD'; GRANT ALL PRIVILEGES ON omeka_s.* TO 'omekauser'@'localhost'; FLUSH PRIVILEGES;"
 
 # Download Omeka S
-cd /var/www && sudo mkdir omeka-s && sudo chown $USER:$USER omeka-s && cd omeka-s
-sudo apt install -y unzip
+sudo mkdir -p /var/www/omeka-s && sudo chown $USER:$USER /var/www/omeka-s && cd /var/www/omeka-s
 wget -O omeka-s.zip https://github.com/omeka/omeka-s/releases/download/v4.3.0/omeka-s-4.3.0.zip
-unzip omeka-s.zip && shopt -s dotglob && mv omeka-s*/* . && rm -rf omeka-s* omeka-s.zip
+unzip -q omeka-s.zip && shopt -s dotglob && mv omeka-s*/* . && rm -rf omeka-s* omeka-s.zip
 
 # Configure DB
 echo -e "user = \"omekauser\"\npassword = \"STRONG_PASSWORD\"\ndbname = \"omeka_s\"\nhost = \"localhost\"" | sudo tee /var/www/omeka-s/config/database.ini
 
 # Permissions
 sudo chown -R www-data:www-data /var/www/omeka-s/files
+sudo find /var/www/omeka-s/files -type d -exec chmod 775 {} \;
+sudo find /var/www/omeka-s/files -type f -exec chmod 664 {} \;
+
+# Apache site
+sudo tee /etc/apache2/sites-available/omeka-s.conf > /dev/null <<'EOF'
+<VirtualHost *:80>
+    ServerName YOUR_DOMAIN_OR_IP
+    DocumentRoot /var/www/omeka-s
+
+    <Directory /var/www/omeka-s>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/omeka-s_error.log
+    CustomLog ${APACHE_LOG_DIR}/omeka-s_access.log combined
+</VirtualHost>
+EOF
+sudo a2ensite omeka-s.conf
+sudo a2dissite 000-default.conf
+sudo systemctl reload apache2
 ```
+
+Then open `http://YOUR_DOMAIN_OR_IP/admin` and finish with [Step 13](#step-13-run-the-omeka-s-web-installer).
 
 ---
 
